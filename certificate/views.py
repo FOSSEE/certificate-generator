@@ -11500,7 +11500,9 @@ def _save_python_ws_rows(model, rows):
     is_coordinator so re-uploading the same CSV updates marks instead of
     creating duplicates. Returns (created, updated)."""
     created = updated = 0
-    with transaction.atomic():
+    # transaction.atomic is Django 1.6+; commit_on_success for older versions
+    atomic = getattr(transaction, 'atomic', None) or transaction.commit_on_success
+    with atomic():
         for row in rows:
             fields = dict((c, row[c]) for c in python_ws_upload.OUTPUT_COLUMNS)
             fields['is_coordinator'] = bool(fields['is_coordinator'])

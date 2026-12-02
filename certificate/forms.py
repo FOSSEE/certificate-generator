@@ -94,8 +94,10 @@ class PythonWorkshopCoordinatorForm(forms.Form):
                                  widget=_select_widget())
     name = forms.CharField(label='Full name', max_length=300,
                            widget=_text_widget())
-    email = forms.EmailField(widget=forms.EmailInput(
-        attrs={'class': 'form-control', 'placeholder': 'name@example.com'}))
+    # TextInput with type=email: forms.EmailInput needs Django 1.6+
+    email = forms.EmailField(widget=forms.TextInput(
+        attrs={'type': 'email', 'class': 'form-control',
+               'placeholder': 'name@example.com'}))
     college = forms.CharField(label='Institute / College', max_length=200,
                               widget=_text_widget('e.g. ABC Institute of Technology'))
     ws_date = forms.DateField(label='Workshop date', widget=_date_widget(),
