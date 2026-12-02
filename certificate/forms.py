@@ -43,3 +43,60 @@ class InternForm(forms.ModelForm):
         model = Intern2021
         fields = ['name', 'institute', 'email', 'title', 'mode', 'mode_def',
                   'start_date','end_date']
+
+
+python_ws_type_choice = [
+    ('basic', 'Basic Programming using Python (P3W)'),
+    ('advanced', 'Advanced Python (P2W)')]
+
+
+def _date_widget():
+    # Native browser date picker; submits YYYY-MM-DD
+    return forms.DateInput(format='%Y-%m-%d',
+                           attrs={'type': 'date', 'class': 'form-control'})
+
+
+def _text_widget(placeholder=''):
+    return forms.TextInput(attrs={'class': 'form-control',
+                                  'placeholder': placeholder})
+
+
+def _select_widget():
+    return forms.Select(attrs={'class': 'form-control'})
+
+
+class PythonWorkshopUploadForm(forms.Form):
+    """Quiz export CSV for a basic or advanced Python workshop."""
+    workshop = forms.ChoiceField(label='Workshop', choices=python_ws_type_choice,
+                                 widget=_select_widget())
+    college = forms.CharField(label='Institute / College', max_length=200,
+                              widget=_text_widget('e.g. ABC Institute of Technology'))
+    ws_date = forms.DateField(label='Workshop date', widget=_date_widget(),
+                              input_formats=['%Y-%m-%d'])
+    csv_file = forms.FileField(label='Participants CSV',
+                               widget=forms.ClearableFileInput(
+                                   attrs={'accept': '.csv'}))
+    preview = forms.BooleanField(label='Preview only (do not save)',
+                                 required=False)
+
+    def clean_csv_file(self):
+        f = self.cleaned_data['csv_file']
+        if not f.name.lower().endswith('.csv'):
+            raise forms.ValidationError('Upload a .csv file.')
+        if f.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('The file is larger than 5 MB.')
+        return f
+
+
+class PythonWorkshopCoordinatorForm(forms.Form):
+    """Coordinators are added by hand; they get grade 'xx'."""
+    workshop = forms.ChoiceField(label='Workshop', choices=python_ws_type_choice,
+                                 widget=_select_widget())
+    name = forms.CharField(label='Full name', max_length=300,
+                           widget=_text_widget())
+    email = forms.EmailField(widget=forms.EmailInput(
+        attrs={'class': 'form-control', 'placeholder': 'name@example.com'}))
+    college = forms.CharField(label='Institute / College', max_length=200,
+                              widget=_text_widget('e.g. ABC Institute of Technology'))
+    ws_date = forms.DateField(label='Workshop date', widget=_date_widget(),
+                              input_formats=['%Y-%m-%d'])

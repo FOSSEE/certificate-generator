@@ -7,7 +7,11 @@ from django.shortcuts import render, get_object_or_404
 from django.http import HttpResponse
 from django.shortcuts import render_to_response, redirect
 from django.template import RequestContext
-from certificate.forms import FeedBackForm, ContactForm, InternForm
+from certificate.forms import FeedBackForm, ContactForm, InternForm,\
+    PythonWorkshopUploadForm, PythonWorkshopCoordinatorForm
+from certificate import python_ws_upload
+from django.contrib.admin.views.decorators import staff_member_required
+from django.db import transaction
 from collections import OrderedDict
 from django.core.mail import EmailMultiAlternatives
 from django.views.decorators.csrf import csrf_exempt
@@ -11473,3 +11477,121 @@ def create_sfdp_certificate(certificate_path, details,
     except Exception, e:
         error = True
     return [None, error]
+
+
+# ---------------------------------------------------------------------------
+# Python workshop (basic P3W / advanced P2W) upload interface
+# ---------------------------------------------------------------------------
+
+def _python_ws_model(workshop):
+    if workshop == python_ws_upload.ADVANCED:
+        return Python_Workshop_adv
+    return Python_Workshop_BPPy
+
+
+def _python_ws_date(date):
+    # Same format python_workshop_download() builds: '24 February 2026'
+    return '{0:02d} {1} {2}'.format(date.day, calendar.month_name[date.month],
+                                    date.year)
+
+
+def _save_python_ws_rows(model, rows):
+    """Insert or update rows. Matches on email + purpose + ws_date +
+    is_coordinator so re-uploading the same CSV updates marks instead of
+    creating duplicates. Returns (created, updated)."""
+    created = updated = 0
+    with transaction.atomic():
+        for row in rows:
+            fields = dict((c, row[c]) for c in python_ws_upload.OUTPUT_COLUMNS)
+            fields['is_coordinator'] = bool(fields['is_coordinator'])
+            existing = model.objects.filter(
+                email=fields['email'], purpose=fields['purpose'],
+                ws_date=fields['ws_date'],
+                is_coordinator=fields['is_coordinator'])
+            if existing.exists():
+                existing.update(**fields)
+                updated += 1
+            else:
+                model.objects.create(**fields)
+                created += 1
+    return created, updated
+
+
+def _python_ws_csv_response(rows, filename):
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="{0}"'.format(
+        filename)
+    writer = csv.writer(response)
+    writer.writerow(python_ws_upload.OUTPUT_COLUMNS)
+    for row in rows:
+        writer.writerow([
+            unicode(row[c]).encode('utf-8')
+            for c in python_ws_upload.OUTPUT_COLUMNS])
+    return response
+
+
+@staff_member_required
+def python_workshop_upload(request):
+    upload_form = PythonWorkshopUploadForm(prefix='upload')
+    coord_form = PythonWorkshopCoordinatorForm(prefix='coord')
+    context = {}
+
+    if request.method == 'POST' and 'upload-submit' in request.POST:
+        upload_form = PythonWorkshopUploadForm(request.POST, request.FILES,
+                                               prefix='upload')
+        if upload_form.is_valid():
+            data = upload_form.cleaned_data
+            ws_date = _python_ws_date(data['ws_date'])
+            try:
+                rows = python_ws_upload.process_csv(
+                    data['csv_file'].read(), data['workshop'],
+                    data['college'].strip(), ws_date)
+            except python_ws_upload.UploadError as e:
+                context['upload_error'] = unicode(e)
+            else:
+                context['rows'] = rows
+                context['workshop'] = data['workshop']
+                grades = [r['paper'] for r in rows]
+                context['grade_counts'] = [
+                    (g, grades.count(g))
+                    for g in ('A+', 'A', 'B+', 'B', 'C', 'F') if g in grades]
+                if data['preview']:
+                    context['preview'] = True
+                else:
+                    created, updated = _save_python_ws_rows(
+                        _python_ws_model(data['workshop']), rows)
+                    messages.success(request,
+                        '{0} participants added, {1} updated in the {2} '
+                        'workshop table.'.format(created, updated,
+                                                 data['workshop']))
+                    # keep the result for the CSV download link
+                    request.session['python_ws_last_upload'] = rows
+
+    elif request.method == 'POST' and 'coord-submit' in request.POST:
+        coord_form = PythonWorkshopCoordinatorForm(request.POST,
+                                                   prefix='coord')
+        if coord_form.is_valid():
+            data = coord_form.cleaned_data
+            row = python_ws_upload.coordinator_row(
+                data['name'], data['email'], data['workshop'],
+                data['college'].strip(), _python_ws_date(data['ws_date']))
+            created, _ = _save_python_ws_rows(
+                _python_ws_model(data['workshop']), [row])
+            messages.success(request, 'Coordinator {0} {1}.'.format(
+                row['email'], 'added' if created else 'updated'))
+            return redirect('certificate:python_workshop_upload')
+
+    context['upload_form'] = upload_form
+    context['coord_form'] = coord_form
+    context['has_last_upload'] = 'python_ws_last_upload' in request.session
+    return render(request, 'python_workshop_upload.html', context)
+
+
+@staff_member_required
+def python_workshop_upload_result(request):
+    """Download the last saved upload, same layout as the old scripts."""
+    rows = request.session.get('python_ws_last_upload')
+    if not rows:
+        return redirect('certificate:python_workshop_upload')
+    return _python_ws_csv_response(
+        rows, python_ws_upload.output_filename(rows[0]['college']))
