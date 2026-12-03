@@ -62,7 +62,7 @@
       <div class="panel panel-primary">
         <div class="panel-heading"><h3><span class="step">1</span>Upload participants</h3></div>
         <div class="panel-body">
-          <p class="text-muted">Basic is saved as <b>P3W</b>, Advanced as <b>P2W</b>.</p>
+          <p class="text-muted">ISCP is saved as <b>PWS</b>, Basic as <b>P3W</b>, Advanced as <b>P2W</b>.</p>
           {% if upload_error %}
             <div class="alert alert-danger" style="white-space: pre-line">{{ upload_error }}</div>
           {% endif %}
@@ -180,7 +180,7 @@
                 <code>first_name</code>, <code>last_name</code>, <code>email</code> and the quiz
                 columns of the workshop you select. Other columns are ignored.</li>
             <li>Pick the right <b>Workshop</b>. If the quiz columns don't match it
-                (for example an Advanced file uploaded as Basic), the file is rejected.</li>
+                (for example an ISCP file uploaded as Basic), the file is rejected.</li>
             <li>The <b>name</b>, <b>college</b> and <b>workshop date</b> are printed on the
                 certificate exactly as entered, so check spelling first.</li>
             <li>Each email may appear only once in the file.</li>
@@ -189,7 +189,7 @@
 
           <h4>How grades are worked out</h4>
           <p>Percentage = marks scored in the workshop quizzes &divide; total quiz marks
-             (Basic: 53, Advanced: 51). An empty mark counts as 0.</p>
+             (ISCP: 45, Basic: 53, Advanced: 51). An empty mark counts as 0.</p>
           <table class="table table-condensed table-bordered">
             <tr><th>Percentage</th><th>Grade</th></tr>
             <tr><td>90 and above</td><td>A+</td></tr>

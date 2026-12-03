@@ -46,6 +46,7 @@ class InternForm(forms.ModelForm):
 
 
 python_ws_type_choice = [
+    ('iscp', 'ISCP 1 day workshop (PWS)'),
     ('basic', 'Basic Programming using Python (P3W)'),
     ('advanced', 'Advanced Python (P2W)')]
 
@@ -89,7 +90,7 @@ class PythonWorkshopUploadForm(forms.Form):
 
 
 class PythonWorkshopCoordinatorForm(forms.Form):
-    """Coordinators are added by hand; they get grade 'xx'."""
+    """Coordinators are added by hand; they get grade 'xx' ('XX' for ISCP)."""
     workshop = forms.ChoiceField(label='Workshop', choices=python_ws_type_choice,
                                  widget=_select_widget())
     name = forms.CharField(label='Full name', max_length=300,

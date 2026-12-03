@@ -11480,13 +11480,15 @@ def create_sfdp_certificate(certificate_path, details,
 
 
 # ---------------------------------------------------------------------------
-# Python workshop (basic P3W / advanced P2W) upload interface
+# Python workshop (ISCP PWS / basic P3W / advanced P2W) upload interface
 # ---------------------------------------------------------------------------
 
 def _python_ws_model(workshop):
-    if workshop == python_ws_upload.ADVANCED:
-        return Python_Workshop_adv
-    return Python_Workshop_BPPy
+    return {
+        python_ws_upload.ISCP: Python_Workshop,
+        python_ws_upload.BASIC: Python_Workshop_BPPy,
+        python_ws_upload.ADVANCED: Python_Workshop_adv,
+    }[workshop]
 
 
 def _python_ws_date(date):

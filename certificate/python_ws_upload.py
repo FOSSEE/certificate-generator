@@ -2,7 +2,7 @@
 CSV processing for the Python workshop certificate upload interface.
 
 Replaces the standalone script.py (basic, P3W) and script_advanced.py
-(advanced, P2W). Kept free of Django imports so it can be tested alone.
+(advanced, P2W), and adds the 1 day ISCP workshop (PWS). Kept free of Django imports so it can be tested alone.
 Works on Python 2.7 and Python 3.
 """
 from __future__ import unicode_literals, division
@@ -15,12 +15,24 @@ PY2 = sys.version_info[0] == 2
 
 BASIC = 'basic'
 ADVANCED = 'advanced'
-
-COORDINATOR_GRADE = 'xx'
+ISCP = 'iscp'
 
 WORKSHOPS = {
+    ISCP: {
+        # 1 day Introduction to Scientific Computing using Python
+        # -> Python_Workshop table
+        'purpose': 'PWS',
+        'coordinator_grade': 'XX',  # matches existing rows in that table
+        'columns': [
+            "Quiz-1 (Self Learning)-10.0-Marks",
+            "Quiz-2 (Self Learning)-13.0-Marks",
+            "Quiz-3 (Self Learning)-10.0-Marks",
+            "Quiz-4 (Self Learning)-12.0-Marks",
+        ],
+    },
     BASIC: {
         'purpose': 'P3W',
+        'coordinator_grade': 'xx',
         'columns': [
             "Quiz-1 (Self Learning)-10.0-Marks",
             "Quiz-2 (Self Learning)-13.0-Marks",
@@ -31,6 +43,7 @@ WORKSHOPS = {
     },
     ADVANCED: {
         'purpose': 'P2W',
+        'coordinator_grade': 'xx',
         'columns': [
             "Advanced Python Quiz 1-11.0-Marks",
             "Advanced Python Quiz 2-15.0-Marks",
@@ -59,7 +72,7 @@ def max_marks(column):
 
 
 def total_marks(workshop):
-    # basic = 53.0, advanced = 51.0 (same as the old scripts)
+    # iscp = 45.0, basic = 53.0, advanced = 51.0
     return sum(max_marks(c) for c in WORKSHOPS[workshop]['columns'])
 
 
@@ -113,7 +126,7 @@ def process_csv(raw_bytes, workshop, college, ws_date):
     Parse the quiz export and compute percentage and grade for each row.
 
     raw_bytes: contents of the uploaded file
-    workshop:  BASIC or ADVANCED
+    workshop:  ISCP, BASIC or ADVANCED
     college:   institute name from the form
     ws_date:   workshop date already formatted like '24 February 2026'
 
@@ -184,7 +197,7 @@ def coordinator_row(name, email, workshop, college, ws_date):
     return {
         'name': name.strip(),
         'email': email.strip(),
-        'paper': COORDINATOR_GRADE,
+        'paper': WORKSHOPS[workshop]['coordinator_grade'],
         'purpose': WORKSHOPS[workshop]['purpose'],
         'college': college,
         'ws_date': ws_date,
