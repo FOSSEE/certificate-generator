@@ -1,118 +1,145 @@
 {% extends 'base.html' %}
-{% block header%}
-    <h1> Python Workshop </h1>
-{% endblock %}
-{% block content %}
-<style>
-.radioLeft {
-  padding-top:30px;
-    display: block;
-  text-align: left;
-   padding-left: 10cm;
-}
-</style>
-          <div class="modal fade" id="invalidModal" tabindex="-1" role="dialog" aria-labelledby="invalidModalLabel" aria-hidden="true">
-              <div class="modal-dialog">
-                <div class="modal-content">
-                  <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal"><span aria-hidden="true">&times;</span><span class="sr-only">Close</span></button>
-                    <h4 class="modal-title" id="invalidModalLabel">Invalid User/Email</h4>
-                  </div>
-                  <div class="modal-body">
-                      {% if notregistered == 1 %}
-                        Please enter a proper email address or correct workshop date or type
-                      {% endif %}
-                  </div>
-                </div>
-              </div>
-          </div>
-          <div class="modal fade" id="failModal" tabindex="-1" role="dialog" aria-labelledby="failModalLabel" aria-hidden="true">
-              <div class="modal-dialog">
-                <div class="modal-content">
-                  <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal">&times;</button>
-                    <h4 class="modal-title" id="invalidModalLabel">Certificate not Awarded</h4>
-                  </div>
-                  <div class="modal-body">
-                      {% if failed == 1 %}
-                        As per our records, you have not secured sufficient marks to get a certificate. Please try our <a href="https://python-workshops.fossee.in/self_workshop">self-learning course</a> to improve your knowledge of Python.
-                      {% endif %}
-                  </div>
-                  <div class="modal-footer">
-                  <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-                  </div>
-                </div>
-              </div>
-          </div>
-          <form class="col-lg-12" action="{% url 'certificate:python_workshop_download' %}" method="post">
-            {% csrf_token %}
-            {{ message }}
-            <hr>
-            <div class="input-group" style="width:340px;text-align:center;margin:0 auto;">
-            <input style="width:450;" class="form-control input-lg" placeholder="Enter the email address you used for registration" type="text" id="email" name=email>
-              <span class="input-group-btn"><button class="btn btn-lg btn-primary" type="submit">Download Certificate</button></span>
-            </div><br>
-            <div>
-              <select name="format" onchange="myFunction(event)" required>
-                <option disabled selected>Select the workshop category</option>
-                <option value="iscp">Introduction to Scientific Computing using Python(ISCP)</option>
-                <option value="3day">Basic Programming using Python</option>
-                <option value="P2W">Advanced Python</option>
-                <option value="sel">Self Learning(Basics of Python)</option>
-            </select>
-            </div><br>
-            <div id='WsDate'></div>
-
-          </form>
-          <center><h4>Problem in downloading the certificate? <a href="./contact">Write to us</a></h4>
-          <center><h4>To get more details on upcoming workshops, follow us on<a href="https://www.facebook.com/FOSSEENMEICT/"> facebook</a></h4>
-          <div class="modal fade" id="errorModal" tabindex="-1" role="dialog" aria-labelledby="errorModalLabel" aria-hidden="true">
-              <div class="modal-dialog">
-                <div class="modal-content">
-                  <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal"><span aria-hidden="true">&times;</span><span class="sr-only">Close</span></button>
-                    <h4 class="modal-title" id="invalidModalLabel">Problem in downloading</h4>
-                  </div>
-                  <div class="modal-body">
-                        Sorry could not process your certificate. Kindly contact the FOSSEE team.
-                  </div>
-                </div>
-              </div>
-          </div>
-          <script>
-              function myFunction(e) {
-                var date_input;
-                if (e.target.value === 'sel') {
-                  date_input = 'Workshop month: <input id="myText" type="month" name="ws_date" value="2019-01" style="width:150;height:25" required>'
-                }
-                else {
-                  date_input = 'Workshop date: <input id="myText" type="date" name="ws_date" value="2019-01-01" style="width:150;height:25" required>'
-                  }
-                document.getElementById("WsDate").innerHTML = date_input;
-                }
-          </script>
-{% endblock %}
+{% block title %}Python Workshop Certificate &ndash; FOSSEE{% endblock %}
 
 {% block javascript %}
-<script>
-    $(document).ready(function(){
-        error = "{{ error }}"
-        if(error == "True"){
-            console.log("edfed")
-            $("#errorModal").modal();
-        }
-        notreg = "{{ notregistered }}";
-        if(notreg == "1"){
-            $("#invalidModal").modal();
-        }
-        if(notreg == "2"){
-            $("#invalidModal").modal();
-        }
-        fail = "{{ failed }}";
-        if(fail == "1"){
-            $("#failModal").modal();
-        }
-   });
-</script>
+<style>
+  .pwd { max-width: 560px; margin: 30px auto 0; text-align: left; padding: 0 15px; }
+  .pwd-title { text-align: center; margin-bottom: 24px; }
+  .pwd-title h1 { font-size: 30px; margin: 0 0 6px; }
+  .pwd-title p { color: #777; margin: 0; }
+  .pwd .panel { box-shadow: 0 2px 8px rgba(0,0,0,.08); border-radius: 6px; }
+  .pwd .panel-body { padding: 26px 28px 20px; }
+  .pwd label { font-weight: 600; }
+  .pwd .help-block { font-size: 12.5px; margin-bottom: 0; }
+  .pwd .btn-download { margin-top: 6px; }
+  .pwd .alert h4 { margin-top: 0; font-size: 16px; font-weight: 600; }
+  .pwd-help { text-align: center; color: #777; margin-top: 18px; line-height: 1.9; }
+</style>
+{% endblock %}
 
+{% block content %}
+<div class="pwd">
+  <div class="pwd-title">
+    <h1>Python Workshop Certificate</h1>
+    <p>Download the certificate for a FOSSEE Python workshop you attended.</p>
+  </div>
+
+  {% if notregistered %}
+    <div class="alert alert-warning">
+      <h4><span class="glyphicon glyphicon-search"></span> We couldn't find your record</h4>
+      Check that the <b>email</b> is the one you registered with, and that the
+      <b>workshop type</b> and <b>date</b> match your workshop.
+    </div>
+  {% endif %}
+  {% if failed %}
+    <div class="alert alert-danger">
+      <h4><span class="glyphicon glyphicon-remove-circle"></span> Certificate not awarded</h4>
+      As per our records, you have not secured sufficient marks to get a certificate.
+      Try our <a href="https://python-workshops.fossee.in/self_workshop" target="_blank">self-learning course</a>
+      to improve your knowledge of Python.
+    </div>
+  {% endif %}
+  {% if error %}
+    <div class="alert alert-danger">
+      <h4><span class="glyphicon glyphicon-exclamation-sign"></span> Problem in downloading</h4>
+      Sorry, we could not create your certificate. Please <a href="./contact">contact the FOSSEE team</a>.
+    </div>
+  {% endif %}
+  {% if message %}<div class="alert alert-info">{{ message }}</div>{% endif %}
+
+  <div class="panel panel-default">
+    <div class="panel-body">
+      <form id="pwd-form" action="{% url 'certificate:python_workshop_download' %}" method="post">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <input class="form-control input-lg" type="email" id="email" name="email" required
+                 placeholder="name@example.com" autocomplete="email">
+          <p class="help-block">Use the email address you registered for the workshop with.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="format">Workshop type</label>
+          <select class="form-control input-lg" id="format" name="format" required>
+            <option value="" disabled selected>Select the workshop type</option>
+            <option value="iscp">Introduction to Scientific Computing using Python (ISCP)</option>
+            <option value="3day">Basic Programming using Python</option>
+            <option value="P2W">Advanced Python</option>
+            <option value="sel">Self Learning (Basics of Python)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="ws_date" id="ws_date_label">Workshop date</label>
+          <input class="form-control input-lg" type="date" id="ws_date" name="ws_date" required>
+          <p class="help-block" id="ws_date_help">The date the workshop was held.</p>
+        </div>
+
+        <button class="btn btn-primary btn-lg btn-block btn-download" type="submit"
+                data-busy="Preparing your certificate&hellip;">
+          <span class="glyphicon glyphicon-download-alt"></span> Download Certificate
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="pwd-help">
+    Problem downloading the certificate? <a href="./contact">Write to us</a><br>
+    Want to check a certificate? <a href="{% url 'certificate:verify' %}">Verify it here</a><br>
+    For upcoming workshops, follow us on
+    <a href="https://www.facebook.com/FOSSEENMEICT/" target="_blank">Facebook</a>
+  </div>
+</div>
+
+<script>
+  $(function () {
+    var $form = $('#pwd-form'), $format = $('#format'), $date = $('#ws_date');
+    var store = null;
+    try { store = window.sessionStorage; } catch (e) {}
+
+    // Self learning certificates are by month, workshops by exact date.
+    // The view accepts YYYY-MM-DD or YYYY-MM.
+    function updateDateField() {
+      var isMonth = $format.val() === 'sel';
+      var old = $date.val();
+      $date.attr('type', isMonth ? 'month' : 'date');
+      $date.attr('placeholder', isMonth ? 'YYYY-MM' : 'YYYY-MM-DD');
+      $date.attr('pattern', isMonth ? '\\d{4}-\\d{2}' : '\\d{4}-\\d{2}-\\d{2}');
+      $('#ws_date_label').text(isMonth ? 'Month of completion' : 'Workshop date');
+      $('#ws_date_help').text(isMonth ? 'The month you completed the self-learning course.'
+                                      : 'The date the workshop was held.');
+      // keep the value only if it still fits the new format
+      if (old && !new RegExp('^' + $date.attr('pattern') + '$').test(old)) { $date.val(''); }
+    }
+    $format.on('change', updateDateField);
+
+    // After an error, refill what the user typed so they only fix the wrong part
+    {% if notregistered or failed or error %}
+    if (store) {
+      try {
+        $('#email').val(store.getItem('pwd_email') || '');
+        if (store.getItem('pwd_format')) { $format.val(store.getItem('pwd_format')); }
+        updateDateField();
+        $date.val(store.getItem('pwd_date') || '');
+      } catch (e) {}
+    }
+    {% endif %}
+
+    $form.on('submit', function () {
+      if (store) {
+        try {
+          store.setItem('pwd_email', $('#email').val());
+          store.setItem('pwd_format', $format.val());
+          store.setItem('pwd_date', $date.val());
+        } catch (e) {}
+      }
+      var $btn = $form.find('button[type=submit]');
+      var label = $btn.html();
+      $btn.prop('disabled', true).html($btn.data('busy'));
+      // The certificate arrives as a file download, so the page never reloads:
+      // re-enable the button after a few seconds for another download.
+      setTimeout(function () { $btn.prop('disabled', false).html(label); }, 6000);
+    });
+  });
+</script>
 {% endblock %}
